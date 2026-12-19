@@ -1,3 +1,5 @@
 6d3b77f294a95ad2bb592a87da89201d
-::res://::1797677741
-icon.svg::CompressedTexture2D::4701369841418136::1797677735::1797677743::1::::<><><>0<>0<>55160f73588ee15f444ba378fbce6a57<>res://.godot/imported/icon.svg-218a8f2b3041327d8a5756f3a245f83b.ctex::
+::res://::1797685829
+card.gd::GDScript::5069536142435302174::1797685660::0::1::::<>Node<><>0<>0<><>::
+icon.svg::CompressedTexture2D::4701369841418136::1797685660::1797685830::1::::<><><>0<>0<>55160f73588ee15f444ba378fbce6a57<>res://.godot/imported/icon.svg-218a8f2b3041327d8a5756f3a245f83b.ctex::
+main.tscn::PackedScene::6301738871188274070::1797685660::0::1::::<><><>0<>0<><>::uid://cehyrwwiyu2tm::::res://card.gd
