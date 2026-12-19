@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://cv1uyouowh1cs"]
+
+[ext_resource type="Script" uid="uid://cehyrwwiyu2tm" path="res://card.gd" id="1_ig7tw"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wnlkv"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="SystemFont" id="SystemFont_h2yge"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_ig7tw"]
+line_spacing = -8.0
+font = SubResource("SystemFont_h2yge")
+font_color = Color(0, 0, 0, 1)
+
+[node name="Node2D" type="Node2D" unique_id=328888562]
+
+[node name="Container" type="Container" parent="." unique_id=862677872]
+offset_right = 126.0
+offset_bottom = 176.0
+script = ExtResource("1_ig7tw")
+
+[node name="card" type="Panel" parent="Container" unique_id=1228455000]
+custom_minimum_size = Vector2(126, 176)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_wnlkv")
+
+[node name="Label" type="Label" parent="Container/card" unique_id=242695500]
+layout_mode = 0
+offset_left = 5.0
+offset_right = 45.0
+offset_bottom = 23.0
+text = "7"
+label_settings = SubResource("LabelSettings_ig7tw")
+
+[node name="Label2" type="Label" parent="Container/card" unique_id=892461387]
+layout_mode = 0
+offset_left = 121.0
+offset_top = 176.0
+offset_right = 161.0
+offset_bottom = 199.0
+rotation = 3.1415927
+text = "7"
+label_settings = SubResource("LabelSettings_ig7tw")
+
+[node name="Control" type="Control" parent="Container/card" unique_id=2088873525]
+anchors_preset = 0
+offset_right = 126.0
+offset_bottom = 176.0
