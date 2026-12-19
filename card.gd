@@ -3,6 +3,8 @@ extends Node
 var hand: Array[Dictionary] = []
 @onready var cards = get_children()
 
+var global_label: Label
+
 var suit_layouts: Dictionary = {
 	"A": [
 		Vector2(63, 88)
@@ -62,7 +64,12 @@ var suit_layouts: Dictionary = {
 
 
 var ccolor
-func _ready() -> void:
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Input.is_action_just_pressed("enter"):
+		make_card()
+		
+func make_card():
 	for _i in range(1):
 		hand.append({"suit":["♠", "♣", "♥", "♦"].pick_random(), "denom":['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].pick_random()})
 		ccolor = Color8(255*int(hand[-1]["suit"] in ["♥", "♦"]), 0, 0)
@@ -72,11 +79,16 @@ func _ready() -> void:
 		cards[_i].get_node("Label2").text = hand[-1]["denom"] + "\n" + hand[-1]["suit"]
 		cards[_i].get_node("Label2").label_settings.font_color = ccolor
 		
+		
+		
 		var positions = suit_layouts.get(hand[-1]["denom"], [])
 		var inner_control = cards[_i].get_node("Control")
+		for child in inner_control.get_children():
+			child.queue_free()
 		var box_size = Vector2(32, 32)
 		for pos in positions:
 			var label := Label.new()
+			global_label = label
 			label.text = hand[-1]["suit"]
 			label.size = box_size
 			label.position = pos - (box_size / 2.0) - Vector2(0, 16)
@@ -86,8 +98,7 @@ func _ready() -> void:
 			label.add_theme_color_override("font_color", ccolor)
 			inner_control.add_child(label)
 
-
-
-
-func _process(delta: float) -> void:
-	pass
+func hide_card():
+	for card in cards:
+		var inner_control = card.get_node("Control")
+		inner_control.visible = false
