@@ -1,4 +1,6 @@
 Control
+TextureRect
+ColorRect
 Container
 Label
 Panel
