@@ -1,0 +1,63 @@
+[gd_scene format=3 uid="uid://i2qskwx66rqp"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wnlkv"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="SystemFont" id="SystemFont_h2yge"]
+subpixel_positioning = 0
+
+[sub_resource type="LabelSettings" id="LabelSettings_0xm2m"]
+resource_local_to_scene = true
+line_spacing = -8.0
+font = SubResource("SystemFont_h2yge")
+font_color = Color(0, 0, 0, 1)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_nxf5b"]
+size = Vector2(128, 177)
+
+[node name="card1" type="Panel" unique_id=931198454]
+custom_minimum_size = Vector2(126, 176)
+theme_override_styles/panel = SubResource("StyleBoxFlat_wnlkv")
+
+[node name="Label" type="Label" parent="." unique_id=697792311]
+layout_mode = 0
+offset_left = 5.0
+offset_right = 45.0
+offset_bottom = 23.0
+text = "0"
+label_settings = SubResource("LabelSettings_0xm2m")
+
+[node name="Label2" type="Label" parent="." unique_id=835232335]
+layout_mode = 0
+offset_left = 121.0
+offset_top = 176.0
+offset_right = 161.0
+offset_bottom = 199.0
+rotation = 3.1415927
+text = "0"
+label_settings = SubResource("LabelSettings_0xm2m")
+
+[node name="Control" type="Control" parent="." unique_id=642042735]
+anchors_preset = 0
+offset_right = 126.0
+offset_bottom = 176.0
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=811237873]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 106.0
+offset_bottom = 156.0
+expand_mode = 5
+stretch_mode = 6
+
+[node name="Area2D" type="Area2D" parent="." unique_id=1897048263]
+position = Vector2(5, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=598776212]
+position = Vector2(58, 87.5)
+shape = SubResource("RectangleShape2D_nxf5b")
