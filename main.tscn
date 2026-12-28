@@ -11,6 +11,7 @@ anchors_preset = 0
 offset_right = 710.0
 offset_bottom = 176.0
 script = ExtResource("1_ig7tw")
+metadata/_edit_use_anchors_ = true
 
 [node name="card1" parent="Container" unique_id=931198454 instance=ExtResource("2_0xm2m")]
 layout_mode = 0

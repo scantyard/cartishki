@@ -1,5 +1,28 @@
 extends Node
 
+var chips = 100
+const base_bet: int = 10
+const ranks: Dictionary = {"2":2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "10": 10, "J": 11, "Q": 12, "K": 13, "A": 15}
+var opp_hand: Array = []
+enum HT {HIGH, PAIR, TWO_PAIR, THREE, STRAIGHT, FLUSH, FULL_HOUSE, FOUR, STRAIGHT_FLUSH}
+var hand_mult = {HT.HIGH: 8, HT.PAIR: 5, HT.THREE: 3.5, HT.TWO_PAIR: 2.5,HT.FLUSH: 1.9, HT.STRAIGHT: 1.7, HT.FULL_HOUSE: 1.5, HT.FOUR: 1.2, HT.STRAIGHT_FLUSH: 1.1}
+var opp_hand_weights: Dictionary = {HT.PAIR: 35, HT.THREE: 30, HT.TWO_PAIR: 25, HT.STRAIGHT: 11, HT.FLUSH: 11, HT.FULL_HOUSE: 3, HT.FOUR: 2, HT.STRAIGHT_FLUSH: 1}
+const suits: Array = ["♠", "♣", "♥", "♦"]
+const RANKS: Array = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
+const STRAIGHTS: Array[Array] = [
+[2, 3, 4, 5, 6], 
+[3, 4, 5, 6, 7], 
+[4, 5, 6, 7, 8], 
+[5, 6, 7, 8, 9], 
+[6, 7, 8, 9, 10], 
+[7, 8, 9, 10, 11], 
+[8, 9, 10, 11, 12], 
+[9, 10, 11, 12, 13], 
+[10, 11, 12, 13, 15], 
+[15, 2, 3, 4, 5]
+]
+
+
 var CARD_SIZE: Vector2 = Vector2(125, 175)
 var HOVER_SCALE: float = 1.08
 var HOVER_LIFT: float = -5.0
@@ -10,6 +33,7 @@ var hand: Array[Array] = []
 var global_label: Label
 var deck: Array[Array] = []
 var deckCurrent: Array[Array] = []
+var opp_deck: Array[Array] = deck
 
 @onready var card: Panel = $card1
 @onready var cards = get_children()
@@ -75,6 +99,109 @@ var suit_layouts: Dictionary = {
 }
 var ccolor
 
+func eval_hand(cards: Array) -> Array:
+	var rs: Array[int] = []
+	var ss: Array[String] = []
+	for c in cards:
+		rs.append(ranks[c[1]])
+		ss.append(c[0])
+	rs.sort()
+	rs.reverse()
+	var counts := {}
+	for r in rs: counts[r] = counts.get(r, 0) + 1
+	var groups := {}
+	for r in counts:
+		var k: int = counts[r]
+		if not groups.has(k): groups[k] = []
+		groups[k].append(r)
+	for k in groups:
+		groups[k].sort()
+		groups[k].reverse()
+	var is_flush: bool = cards.size() == 5 and ss.all(func(x): return x == ss[0])
+	var is_straight := false
+	var shigh := 0
+	var u: Array = counts.keys()
+	u.sort()
+	u.reverse()
+	if u.size() == 5:
+		if u[0] - u[4] == 4:
+			is_straight = true
+			shigh = u[0]
+		elif u == [15, 5, 4, 3, 2]:
+			is_straight = true
+			shigh = 5
+	if is_straight and is_flush: return [HT.STRAIGHT_FLUSH, shigh]
+	if groups.has(4): return [HT.FOUR, groups[4][0], groups[1][0]]
+	if groups.has(3) and groups.has(2): return [HT.FULL_HOUSE, groups[3][0], groups[2][0]]
+	if is_flush: return [HT.FLUSH] + rs
+	if is_straight: return [HT.STRAIGHT, shigh]
+	if groups.has(3): return [HT.THREE, groups[3][0]] + groups[1]
+	if groups.has(2) and groups[2].size() == 2: return [HT.TWO_PAIR, groups[2][0], groups[2][1], groups[1][0]]
+	if groups.has(2): return [HT.PAIR, groups[2][0]] + groups[1]
+	return [HT.HIGH] + rs
+
+func setup_hidden_vis(card: Panel) -> void:
+	if card.has_meta("card_data"):
+		card.remove_meta("card_data")
+		card.get_node("Label").text = "?"
+		card.get_node("Lable2").text = "?"
+		card.get_node("Control").visible = false
+		card.get_node("TextureRect").texture = null
+
+func make_opp(start_pos: Vector2, spacing: Vector2) -> void:
+	for c in get_children():
+		if c.has_meta("is_opp") and c is Panel:
+			c.queue_free()
+	opp_hand.clear()
+	var pool: Array = opp_deck.duplicate()
+	pool.shuffle()
+	var hand5: Array = pool.slice(0,5)
+	var idx = [0, 1, 2, 3, 4]
+	idx.shuffle()
+	var reveal = idx.slice(0,2)
+	for i in range(5):
+		var data: Array = hand5[i]
+		opp_hand.append(data)
+		var cc: Panel = dup_card(card, start_pos + spacing * i)
+		cc.set_meta("is_opp", true)
+		cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cc.pivot_offset = cc.size / 2.0
+		cc.scale = Vector2(0.65, 0.65)
+		if i in reveal:
+			setup_vis(cc, data)
+		else:
+			setup_hidden_vis(cc)
+
+func roll_opp_combo() -> int:
+	var total = 0
+	var r = 0
+	for k in opp_hand_weights:
+		total += opp_hand_weights[k]
+		r = randi_range(1, total)
+	for k in opp_hand_weights:
+		r -= opp_hand_weights[k]
+		if r <= 0:
+			return k
+	return HT.PAIR
+
+func make_opp_combo(target: int,  pool: Array) -> Array:
+	var h = []
+	var rs = ranks.duplicate()
+	rs.shuffle()
+	return []
+
+func take_rank(pool: Array, rank_str: String, count: int):
+	var out = []
+	var cand = pool.filter(func(c): return c[1] == rank_str)
+	cand.shuffle()
+	for i in pool:
+		out.append(i)
+		cand.erase(i)
+	return out
+
+func take_rank_suit(pool: Array, rank_str: String, suit_str: String) -> Array:
+	return []
+
 func _on_card_enter(card: Panel) -> void:
 	card.set_meta("hovered", true)
 	_update_card_visual(card)
@@ -82,7 +209,7 @@ func _on_card_enter(card: Panel) -> void:
 func _on_card_exit(card: Panel) -> void:
 	card.set_meta("hovered", false)
 	_update_card_visual(card)
-	
+
 func _on_card_gui_input(event: InputEvent, card: Panel) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		card.set_meta("selected", not card.get_meta("selected"))
@@ -109,8 +236,8 @@ func _update_card_visual(card: Panel) -> void:
 	var base: Vector2 = card.get_meta("base_pos")
 	var hovered: bool = card.get_meta("hovered")
 	var selected: bool = card.get_meta("selected")
-	var target_pos: Vector2 = base + Vector2(0.0, -30.0 if selected else 0.0)
-	var target_scale: Vector2 = Vector2.ONE * (1.08 if hovered else 1)
+	var target_pos: Vector2 = base + Vector2(0.0, SELECT_LIFT if selected else 0.0)
+	var target_scale: Vector2 = Vector2.ONE * (HOVER_SCALE if hovered else 1)
 	card.z_index = 2 if selected else (1 if hovered else 0)
 	if card.has_meta("tween") and card.get_meta("tween") != null:
 		card.get_meta("tween").kill()
@@ -121,10 +248,13 @@ func _update_card_visual(card: Panel) -> void:
 	
 func _unhandled_input(event: InputEvent) -> void:
 	if Input.is_action_just_pressed("enter"):
+		hide_card()
 		make_card(8, Vector2(135, 0), Vector2(50, 200))
 		_setup_card_mouse(card)
+		make_opp(Vector2(100, 50), Vector2(87.75, 0))
 
 func setup_vis(card: Panel, card_data: Array) -> void:
+	card.set_meta("card_data", card_data)
 	var suit1: String = card_data[0]
 	var rank1: String = card_data[1]
 	var settings: LabelSettings = card.get_node("Label").label_settings.duplicate()
@@ -166,7 +296,7 @@ func make_card(card_amount: int, spacing: Vector2, first_card_pos: Vector2):
 		setup_vis(dup_card(card, first_card_pos + spacing*i), card_data)
 		deckCurrent.shuffle()
 
-func dup_card(template: Control, pos: Vector2) -> Node:
+func dup_card(template: Control, pos: Vector2) -> Panel:
 	var new_card = template.duplicate()
 	add_child(new_card)
 	new_card.position = pos
