@@ -15,3 +15,7 @@ metadata/_edit_use_anchors_ = true
 
 [node name="card1" parent="Container" unique_id=931198454 instance=ExtResource("2_0xm2m")]
 layout_mode = 0
+offset_left = 223.0
+offset_top = -258.0
+offset_right = 349.0
+offset_bottom = -82.0
