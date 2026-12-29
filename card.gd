@@ -185,18 +185,47 @@ func roll_opp_combo() -> int:
 	return HT.PAIR
 
 func make_opp_combo(target: int,  pool: Array) -> Array:
-	var h = []
-	var rs = ranks.duplicate()
-	rs.shuffle()
-	return []
-
-func take_rank(pool: Array, rank_str: String, count: int):
-	var out = []
+	var mixed = RANKS.duplicate()
+	mixed.shuffle()
+	var opp_combo = []
+	if target == HT.PAIR:
+		var pair = take_rank(pool, mixed[0], 2)
+		var kick1 = take_rank(pool, mixed[1], 1) 
+		var kick2 = take_rank(pool, mixed[2], 1) 
+		var kick3 = take_rank(pool, mixed[3], 1) 
+		opp_combo = pair + kick1 + kick2 + kick3
+		return opp_combo
+	if target == HT.TWO_PAIR:
+		var pair1 = take_rank(pool, mixed[0], 2)
+		var pair2 = take_rank(pool, mixed[1], 2)
+		var kick = take_rank(pool, mixed[2], 1) 
+		opp_combo = pair1 + pair2 + kick
+		return opp_combo
+	if target == HT.THREE:
+		var three = take_rank(pool, mixed[0], 3)
+		var kick1 = take_rank(pool, mixed[1], 1) 
+		var kick2 = take_rank(pool, mixed[2], 1) 
+		opp_combo = three + kick1 + kick2
+		return opp_combo
+	if target == HT.FOUR:
+		var four = take_rank(pool, mixed[0], 4)
+		var kick1 = take_rank(pool, mixed[1], 1)
+		opp_combo = four + kick1
+		return opp_combo
+	if target == HT.FULL_HOUSE:
+		var FULLHOUSE1 = take_rank(pool, mixed[0], 3)
+		var FULLHOUSE2 = take_rank(pool, mixed[1], 2)
+		opp_combo = FULLHOUSE1 + FULLHOUSE2
+		return opp_combo
+	else:
+		return []
+	
+func take_rank(pool: Array, rank_str: String, count: int) -> Array:
 	var cand = pool.filter(func(c): return c[1] == rank_str)
 	cand.shuffle()
-	for i in pool:
-		out.append(i)
-		cand.erase(i)
+	var out = cand.slice(0, count)
+	for c in out:
+		pool.erase(c)
 	return out
 
 func take_rank_suit(pool: Array, rank_str: String, suit_str: String) -> Array:
@@ -251,7 +280,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		hide_card()
 		make_card(8, Vector2(135, 0), Vector2(50, 200))
 		_setup_card_mouse(card)
-		make_opp(Vector2(100, 50), Vector2(87.75, 0))
+		print(make_opp_combo(HT.PAIR, deck))
+		print(make_opp_combo(HT.TWO_PAIR, deck))
+		print(make_opp_combo(HT.THREE, deck))
+		print(make_opp_combo(HT.FOUR, deck))
 
 func setup_vis(card: Panel, card_data: Array) -> void:
 	card.set_meta("card_data", card_data)
