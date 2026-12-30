@@ -1,12 +1,18 @@
 extends Node
 
-var chips = 100
-var HAND_SIZE := 8
-const base_bet: int = 10
+#logic, probabilities
+var target: int = 1000
+var chips: int = 100
+var bet_count: int = 5
+var bets_left: int = bet_count
+var HAND_SIZE : int = 8
+var discards_left: int = 3
+var discards = 3
+
 const ranks: Dictionary = {"2":2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "10": 10, "J": 11, "Q": 12, "K": 13, "A": 14}
 var opp_hand: Array = []
-enum HT {HIGH, PAIR, TWO_PAIR, THREE, STRAIGHT, FLUSH, FULL_HOUSE, FOUR, STRAIGHT_FLUSH}
-var hand_mult = {HT.HIGH: 8, HT.PAIR: 5, HT.THREE: 3.5, HT.TWO_PAIR: 2.5,HT.FLUSH: 1.9, HT.STRAIGHT: 1.7, HT.FULL_HOUSE: 1.5, HT.FOUR: 1.2, HT.STRAIGHT_FLUSH: 1.1}
+enum HT {HIGH, PAIR, THREE, TWO_PAIR, FLUSH, STRAIGHT, FULL_HOUSE, FOUR, STRAIGHT_FLUSH}
+var hand_mult = {HT.HIGH: 8, HT.PAIR: 5, HT.THREE: 3.5, HT.TWO_PAIR: 2.5,HT.FLUSH: 2.2, HT.STRAIGHT: 2, HT.FULL_HOUSE: 1.9, HT.FOUR: 1.7, HT.STRAIGHT_FLUSH: 1.5}
 var opp_hand_weights: Dictionary = {HT.PAIR: 35, HT.THREE: 30, HT.TWO_PAIR: 25, HT.STRAIGHT: 0, HT.FLUSH: 0, HT.FULL_HOUSE: 3, HT.FOUR: 2, HT.STRAIGHT_FLUSH: 0}
 const suits: Array = ["♠", "♣", "♥", "♦"]
 const RANKS: Array = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
@@ -22,26 +28,37 @@ const STRAIGHTS: Array[Array] = [
 [10, 11, 12, 13, 14], 
 [14, 2, 3, 4, 5]
 ]
-
+#sizes, vectors
+var player_scale := Vector2(0.9, 0.9)
 var opp_scale = Vector2(0.8, 0.8)
 var CARD_SIZE: Vector2 = Vector2(125, 175)
 var HOVER_SCALE: float = 1.08
 var HOVER_LIFT: float = -5.0
 var SELECT_LIFT: float = -20.0
-var BASE_SPACING: float = 135.0
+var BASE_SPACING: float = 135.0 * player_scale.x
 var CARD_STATES: Dictionary = {}
 
+#hands, decks
 var hand: Array[Array] = []
 var global_label: Label
 var deck: Array[Array] = []
 var deckCurrent: Array[Array] = []
 var opp_deck: Array[Array] = []
 var player_nodes: Array[Panel] = []
+var opp_nodes: Array[Panel] = []
 
 @onready var card: Panel = $card1
 @onready var cards = get_children()
 @onready var n2d: Node2D = $".."
 @onready var CTR: Control = $"."
+@onready var bet_label: Label = $"../UI/BetLabel"
+@onready var info_label: Label = $"../UI/InfoLabel"
+@onready var result_label: Label = $"../UI/ResultLabel"
+@onready var bet_slider: VSlider = $"../UI/BetSlider"
+
+#bools
+var busy: bool = false
+
 
 
 var suit_layouts: Dictionary = {
@@ -104,32 +121,71 @@ var ccolor
 
 #!!!!!!!!!!!!!!!!!!
 func _unhandled_input(event: InputEvent) -> void:
-	if Input.is_action_just_pressed("enter"):
-		draw_card()
-		_setup_card_mouse(card)
-		make_opp(Vector2(100, 50), Vector2(CARD_SIZE.x * opp_scale.x + 10, 0))
+	if Input.is_action_just_pressed("backspace"):
+		discard()
 	if Input.is_action_just_pressed("space"):
 		play_hand()
 #!!!!!!!!!!!!!!!!!!
 
-
 func play_hand():
-	var cc = take_selected()
-	print(cc)
+	update_ui()
+	if busy:
+		return
+	var cc = take_selected(5, 5)
 	if cc.is_empty():
 		return
+	busy = true
+	var bet: int = int(bet_slider.value)
+	chips -= bet
+	var my_hand = eval_hand(cc)
+	var opp_hand_arr = eval_hand(opp_hand)
+	if my_hand > opp_hand_arr:
+		print("ПОБЕДА!")
+		chips = chips + int(round(bet * hand_mult[my_hand[0]]))
+		print(chips)
+	elif my_hand == opp_hand_arr:
+		print("НИЧЬЯ!")
 	else:
-		var my_hand = eval_hand(cc)
-		var opp_hand_arr = eval_hand(opp_hand)
-		if my_hand > opp_hand_arr:
-			print("ПОБЕДА!")
-		elif my_hand == opp_hand_arr:
-			print("НИЧЬЯ!")
-		else:
-			print("ПОРАЖЕНИЕ!")
+		print("ПОРАЖЕНИЕ!")
+		print("Фишки =", chips)
+	for i in opp_nodes.size():
+		setup_vis(opp_nodes[i], opp_hand[i])
+	await get_tree().create_timer(5).timeout
+	update_ui()
+	busy = false
+	bets_left -= 1
+	if chips >= target:
+		new_round()
+	elif bets_left == 0 or chips <= 0:
+		print("GAME OVER")
+	else:
+		draw_card()
+		make_opp(Vector2(100, 50), Vector2(CARD_SIZE.x * opp_scale.x + 10, 0))
+		busy = false
+	update_ui()
+	
+func discard():
+	if busy or not discards_left:
+		return
+	var std = take_selected(1, 5)
+	if not std:
+		return
+	else:
+		discards_left -= 1
+		draw_card()
+		update_ui()
+		
+	
+func new_round():
+	discards_left = 3
+	update_ui()
+	deckCurrent = deck.duplicate()
+	deckCurrent.shuffle()
+	hand.clear()
+	bets_left = bet_count
 	draw_card()
-	
-	
+	make_opp(Vector2(100, 50), Vector2(CARD_SIZE.x * opp_scale.x + 10, 0))
+	busy = false
 	
 
 func draw_card() -> void:
@@ -139,13 +195,15 @@ func draw_card() -> void:
 		n.queue_free()
 	player_nodes.clear()
 	for i in hand.size():
-		var c := dup_card(card, Vector2(25 + BASE_SPACING * i, 400))
+		var c := dup_card(card, Vector2(100 + BASE_SPACING * i, 400))
+		c.scale = player_scale
+		c.set_meta("base_scale", player_scale)
 		setup_vis(c, hand[i])
 		player_nodes.append(c)
 
-func take_selected() -> Array:
+func take_selected(min_count: int, max_count: int) -> Array:
 	var picked := player_nodes.filter(func(n): return n.get_meta("selected"))
-	if picked.size() != 5:
+	if picked.size() < min_count or picked.size() > max_count:
 		return []
 	var played := []
 	for n in picked:
@@ -203,6 +261,7 @@ func setup_hidden_vis(card: Panel) -> void:
 		card.get_node("TextureRect").texture = null
 
 func make_opp(start_pos: Vector2, spacing: Vector2) -> void:
+	opp_nodes.clear()
 	for c in get_children():
 		if c.has_meta("is_opp"):
 			c.queue_free()
@@ -215,6 +274,7 @@ func make_opp(start_pos: Vector2, spacing: Vector2) -> void:
 		ith_card.set_meta("is_opp", true)
 		ith_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ith_card.scale = opp_scale
+		opp_nodes.append(ith_card)
 		if i == visible_arr[0] or i == visible_arr[1]:
 			setup_vis(ith_card, opp_hand[i])
 		else:
@@ -314,7 +374,8 @@ func _update_card_visual(card: Panel) -> void:
 	var hovered: bool = card.get_meta("hovered")
 	var selected: bool = card.get_meta("selected")
 	var target_pos: Vector2 = base + Vector2(0.0, SELECT_LIFT if selected else 0.0)
-	var target_scale: Vector2 = Vector2.ONE * (HOVER_SCALE if hovered else 1)
+	var base_scale: Vector2 = card.get_meta("base_scale", Vector2.ONE)
+	var target_scale: Vector2 = base_scale * (HOVER_SCALE if hovered else 1.0)
 	card.z_index = 2 if selected else (1 if hovered else 0)
 	if card.has_meta("tween") and card.get_meta("tween") != null:
 		card.get_meta("tween").kill()
@@ -380,3 +441,15 @@ func _ready() -> void:
 	deckCurrent.shuffle()
 	opp_deck = deck.duplicate()
 	opp_deck.shuffle()
+	update_ui()
+	draw_card()
+	_setup_card_mouse(card)
+	make_opp(Vector2(100, 50), Vector2(CARD_SIZE.x * opp_scale.x + 10, 0))
+
+func update_ui() -> void:
+	bet_slider.max_value = chips
+	bet_label.text = "Ставка: %d" % bet_slider.value
+	info_label.text = "Фишки: %d   Цель: %d \n Ставок: %d   Сбросов: %d" % [chips, target, bets_left, discards_left]
+
+func _process(delta: float) -> void:
+	bet_slider.value_changed.connect(func(_v): update_ui())

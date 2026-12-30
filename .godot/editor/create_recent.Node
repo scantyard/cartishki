@@ -1,8 +1,12 @@
+Label
+VSlider
+HSlider
+CanvasLayer
+ScrollContainer
 CollisionShape2D
 Area2D
 Control
 TextureRect
 ColorRect
 Container
-Label
 Panel
