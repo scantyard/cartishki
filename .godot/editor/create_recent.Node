@@ -1,4 +1,6 @@
+Button
 Label
+Panel
 VSlider
 HSlider
 CanvasLayer
@@ -9,4 +11,3 @@ Control
 TextureRect
 ColorRect
 Container
-Panel

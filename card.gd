@@ -29,7 +29,7 @@ const STRAIGHTS: Array[Array] = [
 [14, 2, 3, 4, 5]
 ]
 #sizes, vectors
-var player_scale := Vector2(0.9, 0.9)
+var player_scale := Vector2(0.83, 0.83)
 var opp_scale = Vector2(0.8, 0.8)
 var CARD_SIZE: Vector2 = Vector2(125, 175)
 var HOVER_SCALE: float = 1.08
@@ -47,6 +47,11 @@ var opp_deck: Array[Array] = []
 var player_nodes: Array[Panel] = []
 var opp_nodes: Array[Panel] = []
 
+
+var active_buffs: Array = []
+var all_buffs: Array = []
+
+# nodes called on _ready()
 @onready var card: Panel = $card1
 @onready var cards = get_children()
 @onready var n2d: Node2D = $".."
@@ -55,6 +60,13 @@ var opp_nodes: Array[Panel] = []
 @onready var info_label: Label = $"../UI/InfoLabel"
 @onready var result_label: Label = $"../UI/ResultLabel"
 @onready var bet_slider: VSlider = $"../UI/BetSlider"
+@onready var game_over_screen: Panel = $"../GameOverScreen"
+@onready var restart_button: Button = $"../GameOverScreen/Button"
+@onready var GOS_label: Label = $"../GameOverScreen/Label"
+@onready var discard_button: Button = $"../UI/DiscardButton"
+@onready var bet_button: Button = $"../UI/BetButton"
+
+
 
 #bools
 var busy: bool = false
@@ -139,29 +151,41 @@ func play_hand():
 	chips -= bet
 	var my_hand = eval_hand(cc)
 	var opp_hand_arr = eval_hand(opp_hand)
+	var message := ""
 	if my_hand > opp_hand_arr:
-		print("ПОБЕДА!")
-		chips = chips + int(round(bet * hand_mult[my_hand[0]]))
+		message = "Вы победили!"
+		chips += int(round(bet * hand_mult[my_hand[0]]))
 		print(chips)
 	elif my_hand == opp_hand_arr:
-		print("НИЧЬЯ!")
+		message = "Ничья!"
+		chips += bet
 	else:
-		print("ПОРАЖЕНИЕ!")
+		message = "Вы проиграли!"
 		print("Фишки =", chips)
 	for i in opp_nodes.size():
 		setup_vis(opp_nodes[i], opp_hand[i])
+	result_label.text = message
 	await get_tree().create_timer(5).timeout
+	result_label.text = ''
+	message = ''
 	update_ui()
 	busy = false
 	bets_left -= 1
 	if chips >= target:
 		new_round()
+		message = "Вы прошли раунд!"
 	elif bets_left == 0 or chips <= 0:
-		print("GAME OVER")
+		message = "Игра окончена - ходы закончились" if bets_left == 0 else "Игра окончена - фишки закончились"
+		game_over_screen.show()
+		GOS_label.text = message
+		$"../UI".hide()
+		CTR.hide()
+		
+		busy = true
 	else:
 		draw_card()
 		make_opp(Vector2(100, 50), Vector2(CARD_SIZE.x * opp_scale.x + 10, 0))
-		busy = false
+	result_label.text = message
 	update_ui()
 	
 func discard():
@@ -174,8 +198,33 @@ func discard():
 		discards_left -= 1
 		draw_card()
 		update_ui()
-		
+
+func _ready() -> void:
+	for s in ["♠", "♣", "♥", "♦"]:
+		for d in ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']:
+			deck.append([s, d])
+	deckCurrent = deck.duplicate()
+	deckCurrent.shuffle()
+	opp_deck = deck.duplicate()
+	opp_deck.shuffle()
+	update_ui()
+	draw_card()
+	_setup_card_mouse(card)
+	make_opp(Vector2(100, 50), Vector2(CARD_SIZE.x * opp_scale.x + 10, 0))
+	restart_button.pressed.connect(restart)
+	bet_button.pressed.connect(play_hand)
+	discard_button.pressed.connect(discard)
+
+func payout(bet: int, my_hand: Array) -> int:
+	return int(round(bet * hand_mult[my_hand[0]]))
+
+func player_wins(mine: Array, theirs: Array) -> bool:
 	
+	var n := 3 if mine[0] in [HT.TWO_PAIR, HT.FULL_HOUSE] else 2
+	if "twins" in active_buffs and mine.slice(0, n) == theirs.slice(0, n):
+		return true
+	return mine > theirs
+
 func new_round():
 	discards_left = 3
 	update_ui()
@@ -189,6 +238,8 @@ func new_round():
 	
 
 func draw_card() -> void:
+	var width = BASE_SPACING * (hand.size() - 1) + CARD_SIZE.x
+	var start_x = (CTR.get_viewport_rect().size.x - width) / 2
 	while hand.size() < HAND_SIZE and not deckCurrent.is_empty():
 		hand.append(deckCurrent.pop_back())
 	for n in player_nodes:
@@ -261,6 +312,10 @@ func setup_hidden_vis(card: Panel) -> void:
 		card.get_node("TextureRect").texture = null
 
 func make_opp(start_pos: Vector2, spacing: Vector2) -> void:
+	var width = spacing.x * 4 + CARD_SIZE.x
+	start_pos.x = (CTR.get_viewport_rect().size.x - width) / 2
+	opp_nodes.clear()
+	# дальше всё как было
 	opp_nodes.clear()
 	for c in get_children():
 		if c.has_meta("is_opp"):
@@ -433,23 +488,13 @@ func hide_card():
 		var inner_control = card.get_node("Control")
 		inner_control.visible = false
 
-func _ready() -> void:
-	for s in ["♠", "♣", "♥", "♦"]:
-		for d in ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']:
-			deck.append([s, d])
-	deckCurrent = deck.duplicate()
-	deckCurrent.shuffle()
-	opp_deck = deck.duplicate()
-	opp_deck.shuffle()
-	update_ui()
-	draw_card()
-	_setup_card_mouse(card)
-	make_opp(Vector2(100, 50), Vector2(CARD_SIZE.x * opp_scale.x + 10, 0))
-
 func update_ui() -> void:
 	bet_slider.max_value = chips
 	bet_label.text = "Ставка: %d" % bet_slider.value
 	info_label.text = "Фишки: %d   Цель: %d \n Ставок: %d   Сбросов: %d" % [chips, target, bets_left, discards_left]
+
+func restart():
+	get_tree().reload_current_scene()
 
 func _process(delta: float) -> void:
 	bet_slider.value_changed.connect(func(_v): update_ui())
