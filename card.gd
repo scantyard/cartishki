@@ -9,25 +9,39 @@ var HAND_SIZE : int = 8
 var discards_left: int = 3
 var discards = 3
 
-const ranks: Dictionary = {"2":2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "10": 10, "J": 11, "Q": 12, "K": 13, "A": 14}
+const ranks: Dictionary = {
+	"2":2, 
+	"3": 3,
+	"4": 4, 
+	"5": 5,
+	"6": 6, 
+	"7": 7, 
+	"8": 8, 
+	"9": 9, 
+	"10": 10, 
+	"J": 11,
+	"Q": 12, 
+	"K": 13, 
+	"A": 14}
 var opp_hand: Array = []
-enum HT {HIGH, PAIR, THREE, TWO_PAIR, FLUSH, STRAIGHT, FULL_HOUSE, FOUR, STRAIGHT_FLUSH}
-var hand_mult = {HT.HIGH: 8, HT.PAIR: 5, HT.THREE: 3.5, HT.TWO_PAIR: 2.5,HT.FLUSH: 2.2, HT.STRAIGHT: 2, HT.FULL_HOUSE: 1.9, HT.FOUR: 1.7, HT.STRAIGHT_FLUSH: 1.5}
+enum HT {HIGH, PAIR,  TWO_PAIR, THREE, FLUSH, STRAIGHT, FULL_HOUSE, FOUR, STRAIGHT_FLUSH}
+var hand_mult = {HT.HIGH: 8, HT.PAIR: 5,  HT.TWO_PAIR: 2.5, HT.THREE: 3.5, HT.FLUSH: 2.2, HT.STRAIGHT: 2, HT.FULL_HOUSE: 1.9, HT.FOUR: 1.7, HT.STRAIGHT_FLUSH: 1.5}
 var opp_hand_weights: Dictionary = {HT.PAIR: 35, HT.THREE: 30, HT.TWO_PAIR: 25, HT.STRAIGHT: 0, HT.FLUSH: 0, HT.FULL_HOUSE: 3, HT.FOUR: 2, HT.STRAIGHT_FLUSH: 0}
 const suits: Array = ["♠", "♣", "♥", "♦"]
 const RANKS: Array = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
 const STRAIGHTS: Array[Array] = [
-[2, 3, 4, 5, 6], 
-[3, 4, 5, 6, 7], 
-[4, 5, 6, 7, 8], 
-[5, 6, 7, 8, 9], 
-[6, 7, 8, 9, 10], 
-[7, 8, 9, 10, 11], 
-[8, 9, 10, 11, 12], 
-[9, 10, 11, 12, 13], 
-[10, 11, 12, 13, 14], 
-[14, 2, 3, 4, 5]
-]
+	[2, 3, 4, 5, 6], 
+	[3, 4, 5, 6, 7], 
+	[4, 5, 6, 7, 8], 
+	[5, 6, 7, 8, 9], 
+	[6, 7, 8, 9, 10], 
+	[7, 8, 9, 10, 11], 
+	[8, 9, 10, 11, 12], 
+	[9, 10, 11, 12, 13], 
+	[10, 11, 12, 13, 14], 
+	[14, 2, 3, 4, 5]
+	]
+
 #sizes, vectors
 var player_scale := Vector2(0.83, 0.83)
 var opp_scale = Vector2(0.8, 0.8)
@@ -152,9 +166,9 @@ func play_hand():
 	var my_hand = eval_hand(cc)
 	var opp_hand_arr = eval_hand(opp_hand)
 	var message := ""
-	if my_hand > opp_hand_arr:
+	if player_wins(my_hand, opp_hand_arr):
 		message = "Вы победили!"
-		chips += int(round(bet * hand_mult[my_hand[0]]))
+		chips += payout(bet, my_hand)
 		print(chips)
 	elif my_hand == opp_hand_arr:
 		message = "Ничья!"
@@ -214,7 +228,8 @@ func _ready() -> void:
 	restart_button.pressed.connect(restart)
 	bet_button.pressed.connect(play_hand)
 	discard_button.pressed.connect(discard)
-
+	bet_slider.value_changed.connect(func(_v): update_ui())
+	
 func payout(bet: int, my_hand: Array) -> int:
 	return int(round(bet * hand_mult[my_hand[0]]))
 
@@ -235,18 +250,17 @@ func new_round():
 	draw_card()
 	make_opp(Vector2(100, 50), Vector2(CARD_SIZE.x * opp_scale.x + 10, 0))
 	busy = false
-	
 
 func draw_card() -> void:
-	var width = BASE_SPACING * (hand.size() - 1) + CARD_SIZE.x
-	var start_x = (CTR.get_viewport_rect().size.x - width) / 2
 	while hand.size() < HAND_SIZE and not deckCurrent.is_empty():
 		hand.append(deckCurrent.pop_back())
+	var width = BASE_SPACING * (hand.size() - 1) + CARD_SIZE.x
+	var start_x = (CTR.get_viewport_rect().size.x - width) / 2
 	for n in player_nodes:
 		n.queue_free()
 	player_nodes.clear()
 	for i in hand.size():
-		var c := dup_card(card, Vector2(100 + BASE_SPACING * i, 400))
+		var c := dup_card(card, Vector2(start_x + BASE_SPACING * i, 400))
 		c.scale = player_scale
 		c.set_meta("base_scale", player_scale)
 		setup_vis(c, hand[i])
@@ -290,7 +304,7 @@ func eval_hand(cards: Array) -> Array:
 		if u[0] - u[4] == 4:
 			is_straight = true
 			shigh = u[0]
-		elif u == [15, 5, 4, 3, 2]:
+		elif u == [14, 5, 4, 3, 2]:
 			is_straight = true
 			shigh = 5
 	if is_straight and is_flush: return [HT.STRAIGHT_FLUSH, shigh]
@@ -304,10 +318,9 @@ func eval_hand(cards: Array) -> Array:
 	return [HT.HIGH] + rs
 
 func setup_hidden_vis(card: Panel) -> void:
-	if card.has_meta("card_data"):
 		card.remove_meta("card_data")
 		card.get_node("Label").text = "?"
-		card.get_node("Lable2").text = "?"
+		card.get_node("Label2").text = "?"
 		card.get_node("Control").visible = false
 		card.get_node("TextureRect").texture = null
 
@@ -495,6 +508,3 @@ func update_ui() -> void:
 
 func restart():
 	get_tree().reload_current_scene()
-
-func _process(delta: float) -> void:
-	bet_slider.value_changed.connect(func(_v): update_ui())
